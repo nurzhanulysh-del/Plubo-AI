@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Plubo AI</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: #0f1117;
+            color: #f3f4f6;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 1 минуттан кейін шығатын үстіңгі баннер */
+        #install-banner {
+            display: none;
+            background: linear-gradient(90deg, #1d4ed8, #0891b2);
+            color: #ffffff;
+            padding: 9px 12px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 20;
+            animation: slideDown 0.35s ease;
+        }
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .banner-btn {
+            background: #ffffff;
+            color: #0f172a;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .banner-close {
+            background: rgba(15, 23, 42, 0.35);
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            width: 24px;
+            height: 24px;
+            font-size: 13px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* Орнату терезесі */
+        #install-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-card {
+            background: #181b24;
+            border: 1px solid #2e3548;
+            border-radius: 16px;
+            max-width: 380px;
+            width: 100%;
+            padding: 18px;
+            color: #f3f4f6;
+        }
+        .modal-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+        }
+        .modal-card p {
+            margin: 6px 0;
+            font-size: 13px;
+            line-height: 1.45;
+            color: #cbd5e1;
+        }
+        .modal-close-btn {
+            margin-top: 14px;
+            width: 100%;
+            background: #6366f1;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 9px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .header {
+            background: #181b24;
+            padding: 12px 14px;
+            border-bottom: 1px solid #2a2f3d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .ai-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .ai-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #6366f1, #06b6d4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 18px;
+            color: white;
+            flex-shrink: 0;
+        }
+        .ai-title {
+            font-weight: 700;
+            font-size: 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ai-status {
+            font-size: 11px;
+            color: #10b981;
+            white-space: nowrap;
+        }
+        .small-btn {
+            background: #252a38;
+            color: #e5e7eb;
+            border: 1px solid #374151;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        #chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .msg {
+            max-width: 85%;
+            padding: 11px 14px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.45;
+            word-wrap: break-word;
+            white-space: pre-line;
+        }
+        .bot-msg {
+            align-self: flex-start;
+            background: #1e2230;
+            border: 1px solid #2e3446;
+            border-bottom-left-radius: 4px;
+        }
+        .user-msg {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #4f46e5, #0284c7);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .quick-bar {
+            display: flex;
+            gap: 8px;
+            padding: 6px 12px;
+            overflow-x: auto;
+            background: #13161e;
+            border-top: 1px solid #222633;
+        }
+        .quick-btn {
+            background: #1f2433;
+            color: #cbd5e1;
+            border: 1px solid #333b52;
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-size: 12px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 8px;
+            padding: 10px 12px;
+            background: #181b24;
+            border-top: 1px solid #2a2f3d;
+        }
+        #user-input {
+            flex: 1;
+            background: #0f1117;
+            color: white;
+            border: 1px solid #374151;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 14px;
+            outline: none;
+        }
+        #send-btn {
+            background: #6366f1;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 0 16px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="install-banner">
+        <button class="banner-btn" onclick="openInstallModal()">Установить на Андройд/Apple</button>
+        <button class="banner-close" onclick="closeInstallBanner()" aria-label="Close">✕</button>
+    </div>
+
+    <div id="install-modal" onclick="if(event.target===this) closeInstallModal()">
+        <div class="modal-card">
+            <h3>Plubo AI — Орнату</h3>
+            <p><strong>Андройд:</strong> Браузер мәзірінен (⋮) <em>«Добавить на главный экран»</em> таңда немесе дайын <code>Plubo AI.apk</code> файлын орнат.</p>
+            <p><strong>Apple (iPhone/iPad):</strong> Safari браузерінде <em>«Поделиться»</em> (бөлісу) белгішесін басып, <em>«На экран „Домой“»</em> таңда.</p>
+            <button class="modal-close-btn" onclick="closeInstallModal()">Түсінікті</button>
+        </div>
+    </div>
+
+    <div class="header">
+        <div class="ai-info">
+            <div class="ai-avatar">P</div>
+            <div>
+                <div class="ai-title">Plubo AI</div>
+                <div class="ai-status">● API кілтсіз • KK / RU / EN</div>
+            </div>
+        </div>
+        <button class="small-btn" onclick="clearChat()">🗑️ Тазалау</button>
+    </div>
+
+    <div id="chat-box"></div>
+
+    <div class="quick-bar">
+        <button class="quick-btn" onclick="quickSend('Сәлем')">Сәлем</button>
+        <button class="quick-btn" onclick="quickSend('Привет')">Привет</button>
+        <button class="quick-btn" onclick="quickSend('Hello')">Hello</button>
+        <button class="quick-btn" onclick="quickSend('240 / 6 + 35')">Есеп</button>
+        <button class="quick-btn" onclick="quickSend('Ойын идеясы')">Ойын</button>
+        <button class="quick-btn" onclick="quickSend('Футбол кеңес')">Спорт</button>
+        <button class="quick-btn" onclick="quickSend('Мотивация')">Мотивация</button>
+        <button class="quick-btn" onclick="quickSend('Әзіл айт')">Әзіл</button>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="user-input" placeholder="ҚАЗАҚША/РУССКИЙ/ENGLISH" autocomplete="off">
+        <button id="send-btn" onclick="handleSend()">Жіберу</button>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const installBanner = document.getElementById('install-banner');
+        const installModal = document.getElementById('install-modal');
+
+        // Сайт ашылғаннан кейін 1 минут (60 000 мс) өткенде баннерді көрсету
+        setTimeout(() => {
+            installBanner.style.display = 'flex';
+        }, 60000);
+
+        function openInstallModal() {
+            installModal.style.display = 'flex';
+        }
+
+        function closeInstallModal() {
+            installModal.style.display = 'none';
+        }
+
+        function closeInstallBanner() {
+            installBanner.style.display = 'none';
+        }
+
+        const knowledgeBase = [
+            {
+                keys: ['сәлем', 'салам', 'қалайсың', 'хал қалай', 'амансың ба', 'сәлеметсіз бе', 'қайырлы таң', 'қайырлы күн', 'қайырлы кеш', 'привет', 'здравствуй', 'как дела', 'приветик', 'доброе утро', 'добрый день', 'добрый вечер', 'hello', 'hi', 'hey', 'how are you', 'whats up', 'good morning', 'good evening'],
+                kk: "Сәлем! Мен Plubo AI көмекшісімін. Қазақша, орысша немесе ағылшынша сұрақ қойып, есеп шығарып немесе кеңес сұрай аласың.",
+                ru: "Привет! Я помощник Plubo AI. Можешь задать вопрос на казахском, русском или английском, посчитать пример или попросить совет.",
+                en: "Hi! I'm Plubo AI. You can ask in Kazakh, Russian, or English, solve math, or ask for ideas."
+            },
+            {
+                keys: ['кімсің', 'сен кім', 'атың кім', 'жасың нешеде', 'кто ты', 'как тебя зовут', 'who are you', 'what is your name'],
+                kk: "Мен — API кілтсіз жұмыс істейтін Plubo AI офлайн көмекшісімін. Тіліңе қарай жауап беруге, есеп шығаруға және кеңес айтуға көмектесемін.",
+                ru: "Я — офлайн-помощник Plubo AI без API-ключа. Помогаю с вопросами на трёх языках, счётом и идеями.",
+                en: "I'm Plubo AI, an offline assistant without an API key. I help with three languages, math, and quick tips."
+            },
+            {
+                keys: ['сағат', 'уақыт', 'неше болды', 'время', 'который час', 'сколько времени', 'time', 'what time'],
+                kk: () => "Қазіргі уақыт: " + new Date().toLocaleTimeString('kk-KZ', { hour: '2-digit', minute: '2-digit' }),
+                ru: () => "Текущее время: " + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+                en: () => "Current time: " + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+            },
+            {
+                keys: ['күн', 'бүгін', 'дата', 'ай', 'жыл', 'апта', 'какое сегодня число', 'сегодня', 'дата', 'неделя', 'date', 'today', 'day', 'month', 'year', 'week'],
+                kk: () => "Бүгінгі күн: " + new Date().toLocaleDateString('kk-KZ', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }),
+                ru: () => "Сегодня: " + new Date().toLocaleDateString('ru-RU', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }),
+                en: () => "Today is: " + new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
+            },
+            {
+                keys: ['әзіл', 'күлкі', 'көңіл көтер', 'қызық', 'шутка', 'анекдот', 'пошути', 'смешно', 'joke', 'funny', 'laugh', 'humor'],
+                kk: "Мұғалім: «Ең жүйрік сан қайсысы?» Оқушы: «100, өйткені ол бірден жүзге жүгіреді» 😄",
+                ru: "— Почему компьютер не мёрзнет? — Потому что у него много окон и кулеров 😄",
+                en: "Why did the computer keep its coat on? Because it left all its Windows open 😄"
+            },
+            {
+                keys: ['ойын', 'идея', 'роблокс', 'roblox', 'мод', 'apk', 'сервер', 'деңгей', 'игра', 'идея игры', 'мод', 'уровень', 'game', 'idea', 'play', 'level', 'mod', 'server'],
+                kk: "Ойын идеясы: «Speed Obby & Tycoon» — әр деңгей сайын жылдамдық пен секіру күші артатын, ал жиналған монеталарға жаңа түстер мен қанат ашуға болатын ойын.",
+                ru: "Идея игры: «Speed Obby & Tycoon» — полоса препятствий, где за монеты улучшаются скорость, прыжок и эффекты.",
+                en: "Game idea: 'Speed Obby & Tycoon' — an obstacle course where coins upgrade speed, jump power, and trails."
+            },
+            {
+                keys: ['код', 'бағдарлама', 'скрипт', 'қате', 'html', 'js', 'lua', 'файл', 'телефон', 'экран', 'код', 'программа', 'скрипт', 'ошибка', 'баг', 'телефон', 'экран', 'code', 'script', 'bug', 'error', 'program', 'phone', 'screen', 'file'],
+                kk: "Кодтағы қатені тез табу үшін бөліктерге бөліп тексер, консольдағы/экрандағы хабарламаны оқы және айнымалы атауларында қате жоқ екенін қара.",
+                ru: "Чтобы быстрее найти ошибку в коде, проверяй логику по шагам, следи за названиями переменных и тестируй изменения постепенно.",
+                en: "To debug code faster, test small changes step by step, check variable names, and read error messages carefully."
+            },
+            {
+                keys: ['мектеп', 'олимпиада', 'сабақ', 'математика', 'есеп', 'оқу', 'кітап', 'сөз', 'школа', 'урок', 'математика', 'задача', 'учеба', 'книга', 'слово', 'school', 'math', 'study', 'lesson', 'olympiad', 'book', 'word'],
+                kk: "Оқу мен олимпиадада жақсы нәтижеге жету үшін күн сайын 15–20 минут есеп шығарып, жаңа сөздерді қайталап отырған өте тиімді.",
+                ru: "Чтобы уверенно решать задачи и готовиться к олимпиадам, полезно каждый день уделять 15–20 минут практике и разбору ошибок.",
+                en: "Practicing for 15–20 minutes daily and reviewing mistakes is a great way to build strong math and study habits."
+            },
+            {
+                keys: ['спорт', 'футбол', 'бокс', 'жаттығу', 'жүгіру', 'гол', 'жеңіс', 'жарыс', 'спорт', 'футбол', 'бокс', 'тренировка', 'бег', 'победа', 'соревнование', 'sport', 'football', 'soccer', 'boxing', 'training', 'run', 'win', 'match'],
+                kk: "Спортта ең бастысы — қыздырыну (разминка), дұрыс тыныс алу, жылдамдық пен тәртіп. Күн сайынғы қозғалыс төзімділікті арттырады.",
+                ru: "В спорте важны разминка, дыхание, техника и регулярность. Небольшие ежедневные тренировки отлично развивают выносливость.",
+                en: "In sports, warm-ups, breathing, technique, and consistency matter most for building speed and stamina."
+            },
+            {
+                keys: ['балық', 'су', 'көл', 'өзен', 'қармақ', 'рыбалка', 'рыба', 'вода', 'озеро', 'река', 'fishing', 'fish', 'water', 'lake', 'river'],
+                kk: "Балық аулауда таза су, тыныштық және жемді дұрыс таңдау (жүгері, қамыр немесе силикон) маңызды.",
+                ru: "На рыбалке важны тишина, правильная снасть и подходящая приманка под вид рыбы и погоду.",
+                en: "In fishing, patience, calm water, and choosing the right bait for the species and weather matter most."
+            },
+            {
+                keys: ['ғарыш', 'жұлдыз', 'ай', 'күн жүйесі', 'планета', 'космос', 'звезды', 'луна', 'планеты', 'space', 'star', 'moon', 'planet', 'universe'],
+                kk: "Ғарыш шексіз әрі жұмбақ: біздің Күн жүйесінде 8 планета бар, ал Жер — тіршілік бар жалғыз белгілі ғаламшар.",
+                ru: "Космос огромен: в нашей Солнечной системе 8 планет, а Земля — единственный известный мир с жизнью.",
+                en: "Space is vast and fascinating: our Solar System has 8 planets, and Earth is the only known world with life."
+            },
+            {
+                keys: ['табиғат', 'ауа райы', 'ағаш', 'орман', 'тау', 'жануар', 'мысық', 'ит', 'природа', 'погода', 'лес', 'горы', 'животные', 'кот', 'собака', 'nature', 'weather', 'forest', 'mountain', 'tree', 'animal', 'cat', 'dog'],
+                kk: "Табиғат пен жануарларға қамқорлық жасау — өте жақсы қасиет. Таза ауада серуендеу көңіл күйді көтереді.",
+                ru: "Беречь природу и заботиться о животных важно каждый день. Прогулки на свежем воздухе отлично поднимают настроение.",
+                en: "Caring for nature and animals is great for everyday wellbeing, and fresh air always helps clear the mind."
+            },
+            {
+                keys: ['тамақ', 'сусын', 'ұйқы', 'демалыс', 'күш', 'түс', 'еда', 'сон', 'отдых', 'энергия', 'сон', 'food', 'drink', 'sleep', 'rest', 'energy', 'dream'],
+                kk: "Жақсы көңіл күй мен зейін үшін уақытылы тамақтану, су ішу және жақсы ұйықтау өте қажет.",
+                ru: "Для бодрости и концентрации важны нормальный сон, вода, полноценная еда и короткие перерывы.",
+                en: "Good sleep, staying hydrated, eating well, and taking breaks help keep your focus and energy high."
+            },
+            {
+                keys: ['мотивация', 'мақсат', 'арман', 'алға', 'тырыс', 'мотивация', 'цель', 'мечта', 'вперед', 'motivation', 'goal', 'dream', 'go', 'focus'],
+                kk: "Кішкентай қадамдармен күн сайын алға жылжи берсең, үлкен мақсаттарға да міндетті түрде жетесің!",
+                ru: "Маленькие шаги каждый день приводят к большим результатам. Главное — не останавливаться и пробовать дальше!",
+                en: "Small steady steps every day add up to big results. Keep going and test your ideas!"
+            },
+            {
+                keys: ['қазақстан', 'астана', 'алматы', 'аягөз', 'отан', 'казахстан', 'астана', 'алматы', 'родина', 'kazakhstan', 'astana', 'almaty', 'homeland'],
+                kk: "Қазақстан — кең байтақ жері, бай мәдениеті мен табиғаты бар мемлекет; елордасы — Астана.",
+                ru: "Казахстан — большая страна с богатой культурой и разнообразной природой; столица — Астана.",
+                en: "Kazakhstan is a vast country with rich culture and diverse landscapes; its capital is Astana."
+            },
+            {
+                keys: ['музыка', 'ән', 'фильм', 'кино', 'сурет', 'түс', 'музыка', 'песня', 'фильм', 'кино', 'рисунок', 'цвет', 'music', 'song', 'movie', 'film', 'art', 'color'],
+                kk: "Шығармашылық — музыка тыңдау, сурет салу немесе өз жобаңды жасау — жаңа идеялар береді.",
+                ru: "Творчество — музыка, рисование или создание своих проектов — помогает придумывать свежие идеи.",
+                en: "Creativity—listening to music, drawing, or building projects—sparks great new ideas."
+            },
+            {
+                keys: ['дос', 'отбасы', 'ана', 'әке', 'аға', 'қарындас', 'друг', 'семья', 'мама', 'папа', 'брат', 'сестра', 'friend', 'family', 'mom', 'dad', 'brother', 'sister'],
+                kk: "Отбасы мен адал достар — ең үлкен қолдау. Бір-біріңе көмектесіп, жақсы қарым-қатынаста болған жақсы.",
+                ru: "Семья и верные друзья — надёжная опора. Поддержка и доброе отношение всегда важны.",
+                en: "Family and good friends are a great support system. Helping each other keeps things strong."
+            },
+            {
+                keys: ['рахмет', 'алғыс', 'жақсы', 'керемет', 'супер', 'спасибо', 'благодарю', 'хорошо', 'отлично', 'супер', 'thanks', 'thank you', 'thx', 'good', 'great', 'awesome', 'cool'],
+                kk: "Оқасы жоқ! Тағы қандай сұрақ, есеп немесе тақырып бар?",
+                ru: "Пожалуйста! Какой вопрос, пример или тему разберём дальше?",
+                en: "You're welcome! What question, math problem, or topic is next?"
+            },
+            {
+                keys: ['сау бол', 'көріскенше', 'пока', 'до свидания', 'bye', 'goodbye', 'see you'],
+                kk: "Сау бол! Кез келген уақытта қайта орал.",
+                ru: "Пока! Заходи, когда понадобится помощь.",
+                en: "Bye! Come back anytime you need help."
+            }
+        ];
+
+        function addMessage(text, sender) {
+            const div = document.createElement('div');
+            div.className = `msg ${sender === 'user' ? 'user-msg' : 'bot-msg'}`;
+            div.innerText = text;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function detectLang(text) {
+            if (/[әіңғүұқөһ]/i.test(text) || /(сәлем|салам|қалайсың|неге|қайда|қалай|рахмет|есеп|әзіл|ойын|мектеп|сағат|күн|спорт|футбол|бокс|тамақ|ұйқы|мотивация|дос|отбасы)/i.test(text)) {
+                return 'kk';
+            }
+            if (/[а-яё]/i.test(text)) {
+                return 'ru';
+            }
+            return 'en';
+        }
+
+        function tryMath(raw, lang) {
+            const normalized = raw
+                .replace(/×/g, '*')
+                .replace(/÷/g, '/')
+                .replace(/:/g, '/');
+            const cleaned = normalized.replace(/[^0-9+\-*/().%\s]/g, '').trim();
+            if (!cleaned || !/[0-9]/.test(cleaned) || !/[+\-*/%]/.test(cleaned)) {
+                return null;
+            }
+            try {
+                const res = Function('"use strict"; return (' + cleaned + ')')();
+                if (typeof res === 'number' && isFinite(res)) {
+                    if (lang === 'ru') return `Ответ: ${res}`;
+                    if (lang === 'en') return `Result: ${res}`;
+                    return `Есептің жауабы: ${res}`;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function generateReply(rawText) {
+            const q = rawText.toLowerCase().trim();
+            const lang = detectLang(q);
+
+            const mathResult = tryMath(q, lang);
+            if (mathResult) return mathResult;
+
+            for (const entry of knowledgeBase) {
+                if (entry.keys.some(k => q.includes(k))) {
+                    const val = entry[lang] || entry.kk;
+                    return typeof val === 'function' ? val() : val;
+                }
+            }
+
+            if (lang === 'ru') {
+                return `Я получил «${rawText}». В офлайн-базе без API-ключа у меня есть ответы по ключевым словам (игра, код, спорт, рыбалка, космос, природа, еда, мотивация, музыка, семья, время, дата, шутка) и примерам вроде 45 * 3.`;
+            }
+            if (lang === 'en') {
+                return `I got "${rawText}". As an offline assistant without an API key, I answer by keywords (game, code, sport, fishing, space, nature, food, motivation, music, family, time, date, joke) and math like 45 * 3.`;
+            }
+            return `«${rawText}» сөзін көрдім. API кілтсіз офлайн базада ойын, код, спорт, балық, ғарыш, табиғат, тамақ, мотивация, музыка, отбасы, уақыт, күн, әзіл сияқты сөздерге және 45 * 3 сияқты есептерге жауап бере аламын.`;
+        }
+
+        function handleSend(customText) {
+            const text = (typeof customText === 'string' ? customText : userInput.value).trim();
+            if (!text) return;
+
+            addMessage(text, 'user');
+            if (typeof customText !== 'string') userInput.value = '';
+
+            setTimeout(() => {
+                addMessage(generateReply(text), 'bot');
+            }, 160);
+        }
+
+        function quickSend(txt) {
+            handleSend(txt);
+        }
+
+        function clearChat() {
+            chatBox.innerHTML = '';
+            addMessage("Чат тазаланды.", 'bot');
+        }
+
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleSend();
+        });
+
+        addMessage("Сәлем! Plubo AI веб-сайты ашылды. 1 минуттан кейін жоғарғы жақта орнату батырмасы шығады. ҚАЗАҚША/РУССКИЙ/ENGLISH жазып көр.", 'bot');
+    </script>
+</body>
+</html>
